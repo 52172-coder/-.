@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>โครงงาน: เครื่องคำนวณความน่าจะเป็น (กล่องสุ่ม)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #14131f;
+    --bg-2: #1b1a2c;
+    --card: #201f34;
+    --card-hi: #262541;
+    --gold: #f2b84b;
+    --gold-dim: #9c7a3a;
+    --teal: #46c9b7;
+    --text: #f4f1ea;
+    --muted: #9997ab;
+    --line: #34324f;
+    --danger: #ef6461;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, #241f3a 0%, transparent 45%),
+      radial-gradient(circle at 90% 10%, #1c2f38 0%, transparent 40%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    min-height: 100vh;
+    padding: 48px 20px 80px;
+  }
+  .wrap{ max-width: 980px; margin: 0 auto; }
+
+  .eyebrow{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: .16em;
+    color: var(--teal);
+    text-transform: uppercase;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{ content:""; width:26px; height:1px; background: var(--teal); display:inline-block; }
+
+  h1{
+    font-family: 'Chonburi', serif;
+    font-weight: 400;
+    font-size: clamp(28px, 5vw, 44px);
+    line-height: 1.25;
+    margin: 14px 0 10px;
+    color: var(--text);
+  }
+  h1 span{ color: var(--gold); }
+  .lede{
+    color: var(--muted);
+    font-size: 15.5px;
+    max-width: 620px;
+    line-height: 1.7;
+    margin-bottom: 40px;
+  }
+
+  .grid{
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 22px;
+  }
+  @media (max-width: 820px){ .grid{ grid-template-columns: 1fr; } }
+
+  .card{
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 28px;
+  }
+  .card h2{
+    font-family: 'Chonburi', serif;
+    font-weight: 400;
+    font-size: 18px;
+    margin: 0 0 4px;
+    color: var(--gold);
+  }
+  .card .sub{ color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+
+  .field{ margin-bottom: 18px; }
+  .field label{
+    display:block; font-size: 13.5px; color: var(--text); margin-bottom: 8px; font-weight: 500;
+  }
+  .field .hint{ color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 4px; display:block; }
+  .field input[type=number]{
+    width: 100%;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .field input[type=number]:focus{ border-color: var(--gold); }
+
+  .toggle-row{
+    display:flex; gap: 10px; margin-top: 8px;
+  }
+  .toggle-opt{
+    flex:1;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    border-radius: 10px;
+    padding: 12px 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s;
+  }
+  .toggle-opt.active{
+    border-color: var(--teal);
+    background: rgba(70,201,183,.09);
+  }
+  .toggle-opt b{ display:block; font-size: 13.5px; color: var(--text); margin-bottom: 2px; }
+  .toggle-opt span{ font-size: 11.5px; color: var(--muted); }
+
+  .btn{
+    width: 100%;
+    margin-top: 6px;
+    background: var(--gold);
+    color: #1a1408;
+    border: none;
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    padding: 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .1s, filter .15s;
+  }
+  .btn:hover{ filter: brightness(1.08); }
+  .btn:active{ transform: scale(.98); }
+  .err{ color: var(--danger); font-size: 12.5px; margin-top: 10px; min-height: 16px; }
+
+  /* Right side: box + result */
+  .stage{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+  }
+  .box-scene{ width: 140px; height: 130px; margin: 6px auto 18px; position: relative; }
+  .box-scene svg{ width:100%; height:100%; overflow: visible; }
+  .lid{ transform-origin: 20px 46px; transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
+  .box-scene.opened .lid{ transform: rotate(-38deg) translate(-4px,-6px); }
+  .prize{ opacity:0; transform: translateY(6px) scale(.7); transition: all .5s ease .15s; }
+  .box-scene.opened .prize{ opacity:1; transform: translateY(-14px) scale(1); }
+
+  .result-label{ color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .result-value{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(34px, 6vw, 52px);
+    font-weight: 600;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .result-sub{ color: var(--teal); font-size: 13px; margin-top: 8px; }
+
+  .formula-box{
+    width: 100%;
+    margin-top: 22px;
+    background: var(--bg-2);
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+  .formula-box .line{ color: var(--text); }
+  .formula-box .line b{ color: var(--gold); }
+
+  .note{
+    margin-top: 26px;
+    display:grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+  @media (max-width: 820px){ .note{ grid-template-columns: 1fr; } }
+  .note .card{ padding: 20px 22px; }
+  .note h3{
+    font-size: 14px; margin: 0 0 8px; color: var(--text);
+    font-family: 'IBM Plex Sans Thai', sans-serif; font-weight: 600;
+  }
+  .note p{ color: var(--muted); font-size: 13px; line-height: 1.7; margin:0; }
+  .note .tag{
+    display:inline-block; font-family:'JetBrains Mono',monospace; font-size: 10.5px;
+    color: var(--bg); background: var(--teal); padding: 2px 8px; border-radius: 999px;
+    margin-bottom: 10px; letter-spacing: .04em;
+  }
+  .note .tag.b{ background: var(--gold); }
+
+  footer{ text-align:center; color: var(--muted); font-size: 12px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">โครงงานคณิตศาสตร์ / ความน่าจะเป็น</div>
+  <h1>เครื่องคำนวณกล่องสุ่ม<br><span>อย่างน้อย 1 ครั้ง จะได้ของหรือไม่?</span></h1>
+  <p class="lede">
+    ป้อนโอกาสของรางวัลที่ต้องการ จำนวนครั้งที่เปิด และเลือกว่าการสุ่มแต่ละครั้ง
+    "ซ้ำได้" (คืนของกลับเข้ากล่องทุกครั้ง) หรือ "ไม่ซ้ำ" (หยิบแล้วไม่ใส่คืน)
+    ระบบจะคำนวณโอกาสที่จะได้รางวัลอย่างน้อย 1 ครั้ง พร้อมแสดงสูตรและวิธีคิดทีละขั้น
+  </p>
+
+  <div class="grid">
+    <!-- LEFT: INPUTS -->
+    <div class="card">
+      <h2>ตั้งค่าการสุ่ม</h2>
+      <div class="sub">กรอกตัวเลขให้ครบ แล้วกดคำนวณ</div>
+
+      <div class="field">
+        <label>จำนวนรางวัลที่ต้องการ (k)</label>
+        <input type="number" id="k" min="1" value="1">
+        <span class="hint">เช่น มีตุ๊กตาแบบที่อยากได้อยู่ 1 ตัว</span>
+      </div>
+
+      <div class="field">
+        <label>จำนวนทั้งหมดในกล่อง/รุ่น (m)</label>
+        <input type="number" id="m" min="1" value="6">
+        <span class="hint">เช่น มีตุ๊กตาทั้งหมด 6 แบบ</span>
+      </div>
+
+      <div class="field">
+        <label>จำนวนครั้งที่เปิด (n)</label>
+        <input type="number" id="n" min="1" value="3">
+        <span class="hint">เช่น เปิดกล่อง 3 กล่อง</span>
+      </div>
+
+      <div class="field">
+        <label>รูปแบบการสุ่ม</label>
+        <div class="toggle-row">
+          <div class="toggle-opt active" id="opt-with">
+            <b>ซ้ำได้</b>
+            <span>คืนของกลับทุกครั้ง (แทนที่)</span>
+          </div>
+          <div class="toggle-opt" id="opt-without">
+            <b>ไม่ซ้ำ</b>
+            <span>หยิบแล้วไม่คืน (ไม่แทนที่)</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn" id="calc">คำนวณโอกาส</button>
+      <div class="err" id="err"></div>
+    </div>
+
+    <!-- RIGHT: RESULT -->
+    <div class="card stage">
+      <h2 style="align-self:flex-start">ผลลัพธ์</h2>
+      <div class="sub" style="align-self:flex-start">โอกาสได้รางวัลอย่างน้อย 1 ครั้ง</div>
+
+      <div class="box-scene" id="boxScene">
+        <svg viewBox="0 0 100 100">
+          <rect x="20" y="46" width="60" height="38" rx="4" fill="#3a3660" stroke="#f2b84b" stroke-width="2"/>
+          <rect x="20" y="46" width="60" height="8" fill="#f2b84b" opacity="0.5"/>
+          <g class="prize">
+            <circle cx="50" cy="40" r="12" fill="#46c9b7"/>
+            <path d="M44 40 L48 44 L57 35" stroke="#14131f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <g class="lid">
+            <rect x="18" y="38" width="64" height="12" rx="3" fill="#f2b84b"/>
+            <rect x="45" y="30" width="10" height="10" fill="#f2b84b"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="result-label">P(ได้รางวัลอย่างน้อย 1 ครั้ง) =</div>
+      <div class="result-value" id="resultValue">–</div>
+      <div class="result-sub" id="resultSub">กรอกค่าแล้วกดคำนวณ</div>
+
+      <div class="formula-box" id="formulaBox">
+        รอการคำนวณ...
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <div class="card">
+      <span class="tag">สุ่มแบบซ้ำได้</span>
+      <h3>With Replacement</h3>
+      <p>
+        แต่ละครั้งที่สุ่ม โอกาสจะเท่าเดิมเสมอ เพราะคืนของกลับเข้ากลุ่มทุกครั้ง
+        สูตร: P = 1 − (1 − k/m)ⁿ
+      </p>
+    </div>
+    <div class="card">
+      <span class="tag b">สุ่มแบบไม่ซ้ำ</span>
+      <h3>Without Replacement</h3>
+      <p>
+        หยิบแล้วไม่คืน ทำให้จำนวนทั้งหมดลดลงเรื่อย ๆ ต้องใช้การเลือกหมู่ (Combination)
+        สูตร: P = 1 − C(m−k, n) / C(m, n)
+      </p>
+    </div>
+  </div>
+
+  <footer>เครื่องคำนวณนี้ใช้ประกอบโครงงานคณิตศาสตร์ เรื่องความน่าจะเป็นของเหตุการณ์ "อย่างน้อยหนึ่งครั้ง"</footer>
+</div>
+
+<script>
+  let mode = "with"; // "with" or "without"
+  const optWith = document.getElementById('opt-with');
+  const optWithout = document.getElementById('opt-without');
+  optWith.addEventListener('click', () => { mode='with'; optWith.classList.add('active'); optWithout.classList.remove('active'); });
+  optWithout.addEventListener('click', () => { mode='without'; optWithout.classList.add('active'); optWith.classList.remove('active'); });
+
+  function nCr(n, r){
+    if (r < 0 || r > n) return 0;
+    r = Math.min(r, n - r);
+    let result = 1;
+    for (let i = 0; i < r; i++){
+      result *= (n - i) / (i + 1);
+    }
+    return result;
+  }
+
+  function fmtPct(x){
+    return (x * 100).toFixed(10).replace(/0+$/,'').replace(/\.$/,'') + '%';
+  }
+
+  document.getElementById('calc').addEventListener('click', () => {
+    const errEl = document.getElementById('err');
+    const k = parseInt(document.getElementById('k').value);
+    const m = parseInt(document.getElementById('m').value);
+    const n = parseInt(document.getElementById('n').value);
+    errEl.textContent = '';
+
+    if (!k || !m || !n || k<1 || m<1 || n<1){
+      errEl.textContent = 'กรุณากรอกตัวเลขบวกให้ครบทุกช่อง';
+      return;
+    }
+    if (k > m){
+      errEl.textContent = 'จำนวนรางวัลที่ต้องการ (k) ต้องไม่มากกว่าจำนวนทั้งหมด (m)';
+      return;
+    }
+    if (mode === 'without' && n > m){
+      errEl.textContent = 'สุ่มแบบไม่ซ้ำ: จำนวนครั้งที่เปิด (n) ต้องไม่เกินจำนวนทั้งหมด (m)';
+      return;
+    }
+
+    let pAtLeastOne, formulaHtml;
+
+    if (mode === 'with'){
+      const pFailEach = (m - k) / m;
+      pAtLeastOne = 1 - Math.pow(pFailEach, n);
+      formulaHtml = `
+        <div class="line">โหมด: <b>ซ้ำได้ (with replacement)</b></div>
+        <div class="line">P = 1 − (1 − k/m)ⁿ</div>
+        <div class="line">P = 1 − (1 − ${k}/${m})<sup>${n}</sup></div>
+        <div class="line">P = 1 − (${pFailEach.toFixed(6)})<sup>${n}</sup></div>
+        <div class="line">P = 1 − ${Math.pow(pFailEach,n).toFixed(10)}</div>
+        <div class="line">P = <b>${fmtPct(pAtLeastOne)}</b></div>
+      `;
+    } else {
+      const totalWays = nCr(m, n);
+      const failWays = nCr(m - k, n);
+      const pNone = failWays / totalWays;
+      pAtLeastOne = 1 - pNone;
+      formulaHtml = `
+        <div class="line">โหมด: <b>ไม่ซ้ำ (without replacement)</b></div>
+        <div class="line">P = 1 − C(m−k, n) / C(m, n)</div>
+        <div class="line">P = 1 − C(${m-k}, ${n}) / C(${m}, ${n})</div>
+        <div class="line">P = 1 − ${failWays.toFixed(4)} / ${totalWays.toFixed(4)}</div>
+        <div class="line">P = 1 − ${pNone.toFixed(10)}</div>
+        <div class="line">P = <b>${fmtPct(pAtLeastOne)}</b></div>
+      `;
+    }
+
+    document.getElementById('resultValue').textContent = (pAtLeastOne*100).toFixed(4) + '%';
+    document.getElementById('resultSub').textContent = `จากการเปิด ${n} ครั้ง (โอกาสแต่ละใบ ${k}/${m})`;
+    document.getElementById('formulaBox').innerHTML = formulaHtml;
+
+    const box = document.getElementById('boxScene');
+    box.classList.remove('opened');
+    void box.offsetWidth;
+    box.classList.add('opened');
+  });
+</script>
+</body>
+</html>
